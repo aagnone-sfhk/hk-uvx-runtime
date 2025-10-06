@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# bin/detect <build-dir>
+
+# This buildpack always detects successfully to make uvx available
+echo "uvx"
+exit 0
+

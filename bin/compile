@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# bin/compile <build-dir> <cache-dir> <env-dir>
+
+set -e
+
+BUILD_DIR=$1
+CACHE_DIR=$2
+ENV_DIR=$3
+
+indent() {
+  sed -u 's/^/       /'
+}
+
+echo "-----> Installing uv (includes uvx)"
+
+# Define uv installation directory
+UV_DIR="$BUILD_DIR/.heroku/uv"
+mkdir -p "$UV_DIR"
+
+# Check cache for existing uv installation
+CACHED_UV="$CACHE_DIR/uv/uv"
+if [ -f "$CACHED_UV" ]; then
+  echo "Using cached uv installation" | indent
+  cp -r "$CACHE_DIR/uv"/* "$UV_DIR/"
+else
+  echo "Downloading and installing uv..." | indent
+  
+  # Download and install uv using the official installer
+  # The installer puts binaries directly in UV_INSTALL_DIR
+  curl -LsSf https://astral.sh/uv/install.sh | INSTALLER_NO_MODIFY_PATH=1 UV_INSTALL_DIR="$UV_DIR" sh | indent
+  
+  # Cache the installation for future builds
+  echo "Caching uv installation" | indent
+  mkdir -p "$CACHE_DIR/uv"
+  cp -r "$UV_DIR"/* "$CACHE_DIR/uv/"
+fi
+
+# Verify installation
+if [ -f "$UV_DIR/uv" ]; then
+  UV_VERSION=$("$UV_DIR/uv" --version)
+  echo "Successfully installed $UV_VERSION" | indent
+else
+  echo "ERROR: uv installation failed" | indent
+  exit 1
+fi
+
+# Create .profile.d script to add uv/uvx to PATH at runtime
+echo "-----> Creating runtime environment script"
+mkdir -p "$BUILD_DIR/.profile.d"
+cat > "$BUILD_DIR/.profile.d/uvx.sh" <<'EOF'
+# Add uv/uvx to PATH
+export PATH="$HOME/.heroku/uv:$PATH"
+EOF
+
+echo "uvx will be available at runtime" | indent
+

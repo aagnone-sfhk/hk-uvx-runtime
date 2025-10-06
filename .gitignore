@@ -1,0 +1,7 @@
+# Test directories
+/tmp/
+/test/
+
+# OS files
+.DS_Store
+
